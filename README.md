@@ -77,14 +77,14 @@ flowchart LR
 
 **The replay** runs 2025 again under both rules, with the same customers and the same late deliveries. Each rule is tried with six settings, from little stock to a lot. That is a fairer test than comparing one setting of each, because any rule sells more when it may hold more stock.
 
-**The model** has 20 tables in Direct Lake mode, 23 relationships and 143 measures. The headlines are measures too, so they change with the filters.
+**The model** has 20 tables in Direct Lake mode, 23 relationships and 144 measures. The headlines are measures too, so they change with the filters.
 
 **The report** is generated in Power BI's own file format (PBIR). Most charts are written in Vega-Lite with the Deneb visual.
 
 ## How it is checked
 
 - `tests` runs on every push. It checks that no unit appears or disappears in the simulation, that a forecast never uses the future, that lost sales are estimated close to the truth, that every field in the report exists and that nothing overlaps.
-- `deploy/check.py` runs after a deployment. It evaluates all measures in the published model, looks for keys without a match, and compares 960 figures with a separate pandas calculation on the same files. The last run found no differences.
+- `deploy/check.py` runs after a deployment. It evaluates all measures in the published model, looks for keys without a match, and compares 990 figures with a separate pandas calculation on the same files. The last run found no differences.
 
 ## Run it
 
