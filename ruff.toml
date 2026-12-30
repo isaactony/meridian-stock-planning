@@ -1,0 +1,8 @@
+line-length = 200
+[lint]
+select = ["E", "F", "W", "I", "B"]
+ignore = ["B905", "E501", "E741"]
+[lint.per-file-ignores]
+"deploy/*" = ["F821"]
+[lint.isort]
+known-first-party = ["model", "report", "sim", "planning"]

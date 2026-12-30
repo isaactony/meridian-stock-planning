@@ -1,0 +1,65 @@
+"""The report reads only fields that exist, and its visuals fit their page."""
+import pytest
+
+from model.build import TABLES
+from model.measures import M
+from report.build import files
+
+FILES = {k: v for k, v in files("model").items() if isinstance(v, dict)}
+VISUALS = {v["name"]: v for k, v in FILES.items() if k.endswith("/visual.json")}
+PAGES = {v["name"]: v for k, v in FILES.items() if k.endswith("/page.json")}
+
+
+def page_of(name):
+    return name.split("_")[0]
+
+
+def fields(x):
+    if isinstance(x, dict):
+        for kind in ("Column", "Measure"):
+            if kind in x and "Property" in x[kind]:
+                source = x[kind]["Expression"]["SourceRef"]
+                if "Entity" in source:
+                    yield kind, source["Entity"], x[kind]["Property"]
+        for v in x.values():
+            yield from fields(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from fields(v)
+
+
+@pytest.mark.parametrize("name", [*VISUALS, *PAGES])
+def test_fields_exist(name):
+    for kind, table, field in fields(VISUALS.get(name) or PAGES[name]):
+        assert field in M if kind == "Measure" else field in TABLES[table][1], (table, field)
+
+
+@pytest.mark.parametrize("name", VISUALS)
+def test_alt_text(name):
+    text = VISUALS[name]["visual"]["visualContainerObjects"]["general"][0]["properties"]["altText"]["expr"]
+    assert "Measure" in text or len(text["Literal"]["Value"].strip("'")) > 3
+
+
+@pytest.mark.parametrize("page", PAGES)
+def test_visuals_fit_and_do_not_overlap(page):
+    boxes = [(n, v["position"]) for n, v in VISUALS.items() if page_of(n) == page]
+    for i, (n, a) in enumerate(boxes):
+        assert a["x"] >= 0 and a["x"] + a["width"] <= PAGES[page]["width"] and a["y"] + a["height"] <= PAGES[page]["height"], n
+        for m, b in boxes[i + 1:]:
+            assert a["x"] + a["width"] <= b["x"] or b["x"] + b["width"] <= a["x"] or a["y"] + a["height"] <= b["y"] or b["y"] + b["height"] <= a["y"], (n, m)
+
+
+def test_phone_layouts_do_not_overlap():
+    for page in ("overview", "orders"):
+        boxes = [v["position"] for k, v in FILES.items() if k.endswith("/mobile.json") and f"/{page}/" in k]
+        assert len(boxes) >= 4
+        for i, a in enumerate(boxes):
+            assert a["x"] + a["width"] <= 324
+            for b in boxes[i + 1:]:
+                assert a["x"] + a["width"] <= b["x"] or b["x"] + b["width"] <= a["x"] or a["y"] + a["height"] <= b["y"] or b["y"] + b["height"] <= a["y"]
+
+
+@pytest.mark.parametrize("name", [n for n, v in VISUALS.items() if v["visual"]["visualType"] == "tableEx"])
+def test_columns_fit_their_table(name):
+    v = VISUALS[name]
+    assert sum(float(w["properties"]["value"]["expr"]["Literal"]["Value"].rstrip("D")) for w in v["visual"]["objects"]["columnWidth"]) <= v["position"]["width"]

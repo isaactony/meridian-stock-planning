@@ -1,0 +1,6 @@
+{"name": "Meridian", "dataColors": ["#3d4f5f", "#8fa1b0", "#c2410c", "#5b7f9e", "#b9c3cb", "#1b2733"],
+ "foreground": "#1b2733", "foregroundNeutralSecondary": "#5d6b78", "background": "#ffffff", "backgroundLight": "#e9edf0", "tableAccent": "#3d4f5f",
+ "good": "#3d4f5f", "neutral": "#8fa1b0", "bad": "#c2410c", "maximum": "#3d4f5f", "center": "#ffffff", "minimum": "#c2410c",
+ "textClasses": {"label": {"fontFace": "Segoe UI", "fontSize": 9, "color": "#1b2733"}, "title": {"fontFace": "Segoe UI Semibold", "fontSize": 11, "color": "#1b2733"},
+                 "header": {"fontFace": "Segoe UI Semibold", "fontSize": 9, "color": "#1b2733"}, "callout": {"fontFace": "Segoe UI Semibold", "fontSize": 18, "color": "#1b2733"}},
+ "visualStyles": {"tableEx": {"*": {"actionButtonSection": [{"show": false}]}}, "pivotTable": {"*": {"actionButtonSection": [{"show": false}]}}}}
