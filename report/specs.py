@@ -112,7 +112,7 @@ def bands():
 def classes():
     x = {"field": "xyz", "type": "ordinal", "axis": {"orient": "top", "title": None, "labelAngle": 0, "labelColor": INK, "labelExpr": "{'X': 'X, easy to forecast', 'Y': 'Y', 'Z': 'Z, hard to forecast'}[datum.value]"}, "scale": {"padding": 0.025}}
     y = {"field": "abc", "type": "ordinal", "axis": {"title": None, "labelColor": INK, "labelPadding": 8, "labelExpr": "{'A': 'A, 70% of profit', 'B': 'B, next 20%', 'C': 'C, last 10%'}[datum.value]"}, "scale": {"padding": 0.04}}
-    pale = when("datum.share > 0.28", "#ffffff", INK)
+    pale = when("datum.share > 0.22", "#ffffff", INK)
     return chart(transform=[{"filter": "datum['Stock now'] > 0"}] + calc(share="(isValid(datum['Slow stock']) ? datum['Slow stock'] : 0) / datum['Stock now']") + calc(big=money("datum['Stock now']"), small="format(datum.share, '.0%') + ' slow, ' + datum.Items + ' items'"), layer=[
         {"mark": "rect", "encoding": {"x": x, "y": y, "color": q("share", legend=None, scale={"domain": [0, 0.4], "range": ["#f1f4f6", "#3d4f5f"], "clamp": True}), "tooltip": [tip("abc", "Profit class"), tip("xyz", "Forecast class"), tip("big", "Stock"), tip("small", "Of which")]}},
         {"mark": {"type": "text", "dy": -9, "fontSize": 17, "fontWeight": 600}, "encoding": {"x": x, "y": y, "text": {"field": "big"}, "color": pale}},

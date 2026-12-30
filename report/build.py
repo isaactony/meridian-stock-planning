@@ -129,7 +129,7 @@ class Page:
     def label(self, name, box, text, size=10, bold=True):
         self.add(name, "shape", box, objects=NOTHING, container=frame(text, alt=text, size=size, bold=bold))
 
-    def table(self, name, box, columns, title=None, sub=None, alt="", sort=None, row=3, image=(20, 140), text=10, colours=(), wrap=False, filters=None, phone=None, tip=None):
+    def table(self, name, box, columns, title=None, sub=None, alt="", sort=None, row=3, image=(20, 140), text=10, colours=(), bars=(), wrap=False, filters=None, phone=None, tip=None):
         """columns is [(field, heading, width)]. colours maps a column to the measure that gives its text colour."""
         ref = {c: (f"Stock.{c}" if c in M else c) for c, _, _ in columns}
         rows = {"data": [{"dataViewWildcard": {"matchingOption": 1}}]}
@@ -145,6 +145,8 @@ class Page:
                    "columnHeaders": [{"properties": {"fontColor": colour(MUTED), "backColor": colour("#ffffff"), "fontSize": lit(9), "autoSizeColumnWidth": lit(False), "wordWrap": lit(True)}}],
                    "values": values, "total": [{"properties": {"totals": lit(False)}}],
                    "columnWidth": [{"properties": {"value": lit(w)}, "selector": {"metadata": ref[c]}} for c, _, w in columns]}
+        if bars:
+            objects["columnFormatting"] = [{"properties": {"dataBars": {"positiveColor": colour("#c5ced5"), "negativeColor": colour("#c2410c"), "axisColor": colour("#ffffff"), "reverseDirection": lit(False), "hideText": lit(False)}}, "selector": {"metadata": ref[c]}} for c in bars]
         look = frame(title, sub, alt or title)
         if tip:
             look["visualTooltip"] = [{"properties": {"show": lit(True), "type": lit("Canvas"), "section": lit(tip)}}]
@@ -183,8 +185,8 @@ def overview():
                 "Weekly availability over three years against the target of 97 percent", phone=(0, 510, 324, 210))
     p.ignore(p.year, c)
     p.deneb("causes", (776, 208, 476, 236), ["Date.month_start", "Cause.cause", "Cause.cause_id", "Lost sales"], specs.causes(), "Lost sales by month and reason", None, "Lost sales of each month, split by reason", phone=(0, 728, 324, 230), filters=[keep("known", "Cause.cause_id", [1, 2, 3], True)])
-    p.table("categories", (28, 456, 1224, 254), [("Product.category", "Category", 150), ("Sales", "Sales", 100), ("Availability", "Availability", 84), ("Availability line", "Month by month since 2023", 178), ("Lost sales bar", "Lost sales", 176), ("Largest cause", "Main reason", 190), ("Stock value", "Stock", 94),
-                                                 ("Weeks of cover", "Weeks of cover", 100), ("Orders to place", "Orders due", 76)], None, None, "Sales, availability, lost sales, stock and orders for each product category", sort=("Lost sales", "Descending"), row=5, image=(24, 150))
+    p.table("categories", (28, 456, 1224, 254), [("Product.category", "Category", 150), ("Sales", "Sales", 100), ("Availability", "Availability", 84), ("Availability line", "Month by month since 2023", 178), ("Lost sales", "Lost sales", 190), ("Lost to late suppliers in percent", "Of which by late suppliers", 150), ("Stock value", "Stock", 110),
+                                                 ("Weeks of cover", "Weeks of cover", 100), ("Orders to place", "Orders due", 100)], None, None, "Sales, availability, lost sales, stock and orders for each product category", sort=("Lost sales", "Descending"), row=5, image=(24, 150), bars=["Lost sales"])
     return p
 
 
@@ -192,9 +194,9 @@ def orders():
     p = Page("orders", "Order now")
     p.top("Headline 2", "Headline 2 note", year=False, phone=True)
     p.slicer("weekday", (1112, 6, 140, 38), "Proposal.order_day", None, "Weekday on which the supplier takes orders", single=False)
-    p.deneb("queue", (28, 122, 560, 586), ["Product.item", "Product.supplier", "Place in the queue", "Days of stock left", "Days to delivery", "Days to the open order", "Order value", "Sales at risk", "Days without stock"], specs.queue(), "The most urgent items",
+    p.deneb("queue", (28, 122, 532, 586), ["Product.item", "Product.supplier", "Place in the queue", "Days of stock left", "Days to delivery", "Days to the open order", "Order value", "Sales at risk", "Days without stock"], specs.queue(), "The most urgent items",
             "Grey is how long the stock lasts, orange is the time without stock until an order of today arrives", "Timeline of the most urgent items with the days of stock left and the arrival of a new order", phone=(0, 180, 324, 420), filters=[at_least("due", "Orders to place")])
-    p.table("orders", (612, 122, 640, 586), [("Product.item", "Item", 192), ("Product.supplier", "Supplier", 104), ("Proposal.order_day", "Order on", 70), ("Proposed units", "Units", 50), ("Order value", "Value", 62), ("Days without stock", "Days empty", 48), ("Proposal.reason", "Why", 106)],
+    p.table("orders", (580, 122, 672, 586), [("Place in the queue", "No.", 34), ("Product.item", "Item", 186), ("Product.supplier", "Supplier", 104), ("Proposal.order_day", "Order on", 76), ("Proposed units", "Units", 46), ("Order value", "Value", 58), ("Days without stock", "Days empty", 44), ("Proposal.reason", "Why", 100)],
             "Every order that is due", "Hover over an item to see its stock. Right-click it and choose Drill through for the calculation", "All proposed orders with units, value and reason", sort=("Place in the queue", "Ascending"), row=3, text=9, wrap=True,
             colours=[("Days without stock", "Colour of days without stock")], filters=[at_least("due", "Orders to place")], tip="itemtip", phone=(0, 610, 324, 480))
     return p
@@ -205,9 +207,9 @@ def availability():
     p.top("Headline 3", "Lost sales are an estimate, made from the days on which a shelf was empty and the usual sales of that shelf.")
     p.deneb("months", (28, 122, 700, 586), ["Product.subcategory", "Date.month_start", "Lost share", "Lost sales"], specs.months(), "Share of demand lost, by product group and month", "Largest loss at the top, darker is worse. The last column is the year in pounds",
             "Heatmap of the share of demand that was lost for each product group and month")
-    p.deneb("places", (756, 122, 496, 250), ["Place.place", "Lost share", "Lost sales"], specs.places(), "Share of demand lost, by place", "The line is the average", "Share of demand that was lost in each shop and online", filters=[keep("selling", "Place.kind", ["Shop", "Online"])])
-    p.table("items", (756, 384, 496, 324), [("Product.item", "Item", 204), ("Lost sales bar of an item", "Lost sales", 126), ("Lost share", "Of demand", 58), ("Largest cause", "Main reason", 106)], "Items that lost the most", None,
-            "Items with the largest lost sales and the main reason", sort=("Lost sales", "Descending"), row=2, text=9, image=(22, 120), wrap=True, filters=[at_least("large", "Lost sales", 3000)], tip="itemtip")
+    p.deneb("places", (756, 122, 496, 250), ["Place.place", "Lost share", "Lost sales"], specs.places(), "Share of demand lost, by place", "The line is the average. Orange is more than 15% above it", "Share of demand that was lost in each shop and online", filters=[keep("selling", "Place.kind", ["Shop", "Online"])])
+    p.table("items", (756, 384, 496, 324), [("Product.item", "Item", 190), ("Lost sales", "Lost sales", 110), ("Lost share", "Of demand", 58), ("Largest cause", "Main reason", 112)], "Items that lost the most", None,
+            "Items with the largest lost sales and the main reason", sort=("Lost sales", "Descending"), row=2, text=9, bars=["Lost sales"], wrap=True, filters=[at_least("large", "Lost sales", 3000)], tip="itemtip")
     return p
 
 
@@ -217,8 +219,8 @@ def stock():
     p.deneb("bands", (28, 122, 640, 286), ["Date.month_start", "Band.band", "Band.band_id", "Stock by time to sell"], specs.bands(), "Stock at the end of each month, by how long it takes to sell", None, "Stock value at the end of each month, split by the time it takes to sell")
     p.deneb("classes", (28, 420, 640, 288), ["Product.abc", "Product.xyz", "Stock now", "Slow stock", "Items"], specs.classes(), "Where the slow stock sits", "A items earn most of the profit, X items are easy to forecast. Darker means a larger share is slow",
             "Stock and share of slow stock for each combination of profit class and forecast class")
-    p.table("clear", (696, 122, 556, 356), [("Product.item", "Item", 212), ("Slow stock bar", "Slow stock", 126), ("Weeks to sell", "Weeks to sell", 60), ("What to do with it", "What to do", 140)], "What to clear and what to stop buying", "Orange items are no longer in the range",
-            "Items with the most slow stock and what to do with them", sort=("Slow stock", "Descending"), row=2, text=9, image=(22, 120), filters=[at_least("slow", "Slow stock", 2000)], tip="itemtip")
+    p.table("clear", (696, 122, 556, 356), [("Product.item", "Item", 212), ("Slow stock", "Slow stock", 120), ("Weeks to sell", "Weeks to sell", 60), ("What to do with it", "What to do", 140)], "What to clear and what to stop buying", "Items to clear are no longer in the range",
+            "Items with the most slow stock and what to do with them", sort=("Slow stock", "Descending"), row=2, text=9, bars=["Slow stock"], colours=[("What to do with it", "Colour of what to do")], filters=[at_least("slow", "Slow stock", 2000)], tip="itemtip")
     p.table("moves", (696, 490, 556, 218), [("Product.item", "Item", 212), ("Transfer.from_place", "From", 84), ("Transfer.to_place", "To", 84), ("Transfer.move", "Units", 50), ("Transfer.move_margin", "Profit, £", 64)], "Moves between shops that pay",
             "Only where the warehouse cannot help and the profit is at least £8", "Useful moves of stock between shops", sort=("Transfer.move_margin", "Descending"), row=2, text=9)
     return p
@@ -230,7 +232,7 @@ def suppliers():
     p.deneb("days", (28, 122, 660, 586), ["Supplier.supplier", "Supplier.origin", "Average promised days", "Fast delivery", "Usual delivery", "Slow delivery", "Lost to late suppliers", "On time"], specs.deliveries(), "Days from order to delivery, for the suppliers that cost the most",
             "The black mark is the promise, the dot the usual delivery, and the bar covers 8 of 10 deliveries. On the right, the sales lost while an order was late", "Promised and real delivery days of the suppliers with the largest effect on lost sales", filters=[at_least("costly", "Lost to late suppliers")])
     p.deneb("late", (716, 122, 536, 226), ["Date.month_start", "Supplier.origin", "Days late when nearly all arrived"], specs.late(), "Average days late, by month of the order", "A month is shown once 90% of its orders have arrived", "Average days late of orders by month and origin")
-    p.table("list", (716, 360, 536, 348), [("Supplier.supplier", "Supplier", 142), ("Supplier.origin", "From", 104), ("Bought", "Bought", 76), ("On time", "On time", 50), ("In full", "In full", 46), ("Overdue value", "Overdue now", 68), ("Longest overdue days", "Days", 42)], "All suppliers", None,
+    p.table("list", (716, 360, 536, 348), [("Supplier.supplier", "Supplier", 142), ("Supplier.origin", "From", 104), ("Bought", "Bought", 76), ("On time", "On time", 46), ("In full", "In full", 42), ("Overdue value", "Overdue now", 66), ("Longest overdue days", "Days", 36)], "All suppliers", None,
             "Every supplier with purchases, punctuality and overdue orders", sort=("Bought", "Descending"), row=2, text=9)
     return p
 
@@ -241,7 +243,7 @@ def forecast():
     p.slicer("ahead", (1084, 116, 168, 34), "Ahead.ahead_name", ["4 weeks ahead"], "How far ahead the forecast was made")
     p.deneb("weeks", (28, 122, 700, 300), ["Date.week_start", "Wanted", "Forecast units", "Eight-week average units"], specs.forecast(), "Demand and what was forecast for it, units a week", "Demand is sales plus estimated lost sales", "Weekly demand with the forecast and the average of the last eight weeks")
     p.deneb("groups", (756, 152, 496, 556), ["Product.subcategory", "Forecast error", "Eight-week average error"], specs.errors(), "Error by product group", "The dark dot is the forecast, the light one the average of the last eight weeks", "Forecast error of each product group for both methods")
-    p.table("items", (28, 434, 700, 274), [("Product.item", "Item", 236), ("Product.abc", "Class", 50), ("Product.xyz", "Forecast class", 72), ("Wanted", "Demand", 72), ("Forecast units", "Forecast", 72), ("Units off", "Units off", 72), ("Forecast error", "Error", 60), ("Forecast bias", "Bias", 60)],
+    p.table("items", (28, 434, 700, 274), [("Product.item", "Item", 236), ("Product.abc", "Class", 50), ("Product.xyz", "Forecast class", 72), ("Wanted", "Demand", 72), ("Forecast units", "Forecast", 72), ("Units off", "Units off", 72), ("Forecast error", "Error", 54), ("Forecast bias", "Bias", 54)],
             "Items with the most units off", None, "Items with the largest forecast error in units", sort=("Units off", "Descending"), row=2, text=9, filters=[at_least("off", "Units off", 400)], tip="itemtip")
     return p
 
@@ -253,7 +255,7 @@ def rule():
     cards(p, ["Card less lost", "Card less stock", "Card profit"])
     p.deneb("frontier", (28, 208, 590, 500), ["Replay total.rule", "Replay total.setting", "Replay availability", "Replay stock", "Replay lost sales", "Is the picked setting"], specs.frontier(), "What each rule sells for the stock it holds",
             "Every dot is the whole year 2025 with another setting. Higher and further left is better", "Availability against average stock for six settings of each rule")
-    p.deneb("weeks", (646, 208, 606, 250), ["Date.week_start", "Current: availability by week", "Proposed: availability by week"], specs.rules(), "Share of demand sold in each week of 2025", "At the setting Proposed", "Weekly availability in 2025 under both rules")
+    p.deneb("weeks", (646, 208, 606, 250), ["Date.week_start", "Current: availability by week", "Proposed: availability by week"], specs.rules(), "Share of demand sold in each week of 2025", "At the setting Proposed. Counted against true demand, so lower than the estimate on the first page", "Weekly availability in 2025 under both rules")
     p.table("groups", (646, 470, 606, 238), [("Product.category", "Category", 142), ("Current: availability", "Sold, current", 76), ("Proposed: availability", "Sold, proposed", 80), ("Less lost sales", "Less lost sales", 90), ("Current: stock", "Stock, current", 98), ("Proposed: stock", "Stock, proposed", 100)],
             "By category", None, "Availability, lost sales and stock of each category under both rules", sort=("Less lost sales", "Descending"), row=4)
     return p

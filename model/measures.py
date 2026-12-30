@@ -41,6 +41,7 @@ for name in ("Availability", "Lost sales", "Sales", "Stock value", "Weeks of cov
 add("Availability", "Largest cause", """
 VAR causeList = FILTER ( ADDCOLUMNS ( ALL ( 'Cause'[cause] ), "@lost", CALCULATE ( [Lost sales] ) ), [@lost] > 0 )
 RETURN MAXX ( TOPN ( 1, causeList, [@lost], DESC ), 'Cause'[cause] )""")
+add("Availability", "Lost to late suppliers in percent", "DIVIDE ( [Lost to late suppliers], [Lost sales] )", "0%")
 add("Availability", "Lost to late suppliers", "CALCULATE ( [Lost sales], 'Cause'[cause_id] = 1 )", POUNDS)
 
 # ---- stock
@@ -59,9 +60,10 @@ IF (
     ISINSCOPE ( 'Product'[item] ),
     IF (
         SELECTEDVALUE ( 'Product'[sold_now] ) = 0, "Clear it",
-        IF ( SUM ( 'Proposal'[on_order] ) > 0, "Cancel what is on order", "Stop buying" )
+        IF ( SUM ( 'Proposal'[on_order] ) > 0, "Cancel what is on order", IF ( [Weeks to sell] > 26, "Stop buying", "Delay the next order" ) )
     )
 )""")
+add("Stock", "Colour of what to do", "IF ( SELECTEDVALUE ( 'Product'[sold_now] ) = 0, \"#c2410c\", \"#1b2733\" )")
 add("Stock", "Weeks to sell", "DIVIDE ( SUMX ( 'Proposal', 'Proposal'[warehouse] + 'Proposal'[in_shops] ), SUM ( 'Proposal'[weekly_forecast] ) )", ONE)
 
 add("Stock", "Items", "COUNTROWS ( 'Product' )", INT)
@@ -139,12 +141,12 @@ add("Replay", "Replay stock", "SUM ( 'Replay total'[r_stock_value] )", POUNDS)
 add("Replay", "Replay lost sales", "SUM ( 'Replay total'[r_lost_value] )", POUNDS)
 add("Replay", "Is the picked setting", "IF ( IF ( MAX ( 'Replay total'[rule] ) = \"Today\", MAX ( 'Replay total'[chosen] ) = 1, MAX ( 'Replay total'[setting] ) = SELECTEDVALUE ( 'Level'[setting], 0.97 ) ), 1, 0 )", INT)
 add("Replay", "Stock the current rule needs", """
-VAR goal = [Proposed: availability]
-VAR settings = ADDCOLUMNS ( SUMMARIZE ( FILTER ( ALL ( 'Replay total' ), 'Replay total'[rule] = "Today" ), 'Replay total'[setting] ), "@share", CALCULATE ( [Replay availability], 'Replay total'[rule] = "Today" ), "@stock", CALCULATE ( [Replay stock], 'Replay total'[rule] = "Today" ) )
-VAR below = TOPN ( 1, FILTER ( settings, [@share] <= goal ), [@share], DESC )
-VAR above = TOPN ( 1, FILTER ( settings, [@share] > goal ), [@share], ASC )
-VAR part = DIVIDE ( goal - MAXX ( below, [@share] ), MAXX ( above, [@share] ) - MAXX ( below, [@share] ) )
-RETURN IF ( NOT ISEMPTY ( below ) && NOT ISEMPTY ( above ), MAXX ( below, [@stock] ) + part * ( MAXX ( above, [@stock] ) - MAXX ( below, [@stock] ) ) )""", POUNDS)
+VAR goalShare = [Proposed: availability]
+VAR triedLevels = ADDCOLUMNS ( SUMMARIZE ( FILTER ( ALL ( 'Replay total' ), 'Replay total'[rule] = "Today" ), 'Replay total'[setting] ), "@share", CALCULATE ( [Replay availability], 'Replay total'[rule] = "Today" ), "@stock", CALCULATE ( [Replay stock], 'Replay total'[rule] = "Today" ) )
+VAR lowerLevel = TOPN ( 1, FILTER ( triedLevels, [@share] <= goalShare ), [@share], DESC )
+VAR upperLevel = TOPN ( 1, FILTER ( triedLevels, [@share] > goalShare ), [@share], ASC )
+VAR fraction = DIVIDE ( goalShare - MAXX ( lowerLevel, [@share] ), MAXX ( upperLevel, [@share] ) - MAXX ( lowerLevel, [@share] ) )
+RETURN IF ( NOT ISEMPTY ( lowerLevel ) && NOT ISEMPTY ( upperLevel ), MAXX ( lowerLevel, [@stock] ) + fraction * ( MAXX ( upperLevel, [@stock] ) - MAXX ( lowerLevel, [@stock] ) ) )""", POUNDS)
 
 # ---- one item
 add("Item", "Stock at the end of the week", "CALCULATE ( SUM ( 'Stock'[stock] ), 'Date'[weekday_sort] = 7 )", INT)
@@ -182,25 +184,6 @@ RETURN
     )""", image=True)
 
 
-def bar(name, value, scope, text, fill, w=150, room=52):
-    """A bar with its number beside it, scaled to the largest value in the table."""
-    add("Pictures", name, f"""
-VAR amount = {value}
-VAR largest = MAXX ( {scope}, {value} )
-VAR size = {w - room} * DIVIDE ( amount, largest )
-VAR words = {text}
-RETURN
-    IF (
-        amount > 0,
-        "{URI.format(w=w)}<rect x='0' y='5' height='14' width='" & {number("MAX ( 1, size )")} & "' fill='" & {fill} & "'/><text x='" & {number("size + 5")} & "' y='16' font-family='Segoe UI, sans-serif' font-size='11' fill='{INK}'>" & words & "</text></svg>"
-    )""", image=True)
-
-
-bar("Lost sales bar", "[Lost sales]", "ALLSELECTED ( 'Product'[category] )", gbp("amount"), f'"{BAR}"')
-bar("Lost sales bar of an item", "[Lost sales]", "TOPN ( 1, ALLSELECTED ( 'Product'[item] ), [Lost sales] )", gbp("amount"), f'"{BAR}"', w=120)
-bar("Slow stock bar", "[Slow stock]", "TOPN ( 1, ALLSELECTED ( 'Product'[item] ), [Slow stock] )", gbp("amount"), f"IF ( SELECTEDVALUE ( 'Product'[sold_now] ) = 0, \"{HOT}\", \"{BAR}\" )", w=120)
-bar("Risk bar", "[Sales at risk]", "TOPN ( 1, ALLSELECTED ( 'Product'[item] ), [Sales at risk] )", gbp("amount"), f'"{HOT}"', w=110)
-
 # ---- cards: a large number and a line below it
 PICKED_YEAR = "VAR yearName = SELECTEDVALUE ( 'Date'[year_name], \"three years\" )\n"
 
@@ -233,7 +216,7 @@ add("Headlines", "Headline 1 note", f"""
 VAR causeName = [Largest cause]
 VAR causeLost = CALCULATE ( [Lost sales], 'Cause'[cause] = causeName )
 VAR share = DIVIDE ( causeLost, [Lost sales] )
-RETURN "The main reason: " & LOWER ( LEFT ( causeName, 1 ) ) & MID ( causeName, 2, 60 ) & ". That explains " & {gbp("causeLost")} & " or " & {pct("share", 0)} & " of it." """.rstrip())
+RETURN "The largest part, " & {gbp("causeLost")} & " or " & {pct("share", 0)} & ", was lost because " & SWITCH ( causeName, "Supplier was late", "a supplier delivered late.", "Shelf not refilled in time", "a shelf was not refilled in time, while the warehouse had stock.", "the warehouse had ordered too late or too little." ) """.rstrip())
 add("Headlines", "Headline 2", f"""
 VAR orderTotal = [Order value]
 VAR orderCount = [Orders to place]
@@ -250,7 +233,8 @@ RETURN {gbp("riskTotal")} & " of sales is at risk in that gap. The current rule 
 add("Headlines", "Headline 3", PICKED_YEAR + f"""VAR groups = ADDCOLUMNS ( VALUES ( 'Product'[subcategory] ), "@lost", [Lost sales] )
 VAR worstThree = TOPN ( 3, groups, [@lost], DESC )
 VAR share = DIVIDE ( SUMX ( worstThree, [@lost] ), [Lost sales] )
-VAR groupNames = CONCATENATEX ( worstThree, 'Product'[subcategory], ", ", [@lost], DESC )
+VAR lastName = MAXX ( TOPN ( 1, worstThree, [@lost], ASC ), 'Product'[subcategory] )
+VAR groupNames = CONCATENATEX ( FILTER ( worstThree, 'Product'[subcategory] <> lastName ), 'Product'[subcategory], ", ", [@lost], DESC ) & IF ( COUNTROWS ( worstThree ) > 1, " and " ) & lastName
 RETURN IF ( COUNTROWS ( groups ) <= 3, groupNames & " lost " & {pct("[Lost share]")} & " of demand in " & yearName & ".", "Three product groups lost the most in " & yearName & ": " & groupNames & ". Together that is " & {pct("share", 0)} & " of all lost sales." )""")
 add("Headlines", "Headline 4", f"""
 VAR allStock = CALCULATE ( [Stock now], REMOVEFILTERS ( 'Band' ) )

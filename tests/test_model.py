@@ -32,7 +32,7 @@ def test_table_names_are_quoted(name):
 def test_brackets_and_variables(name):
     dax = NO_TEXT[name]
     assert dax.count("(") == dax.count(")") and dax.count("{") == dax.count("}")
-    clash = {"months", "top", "moves", "points", "before", "earlier", "date", "month", "year", "day", "now", "line", "version", "volume", "rate"}
+    clash = {"months", "top", "moves", "points", "before", "earlier", "date", "month", "year", "day", "now", "line", "version", "volume", "rate", "below", "above", "settings"}
     used = {v.lower() for v in re.findall(r"\bVAR\s+(\w+)", dax)}
     assert not clash & used
 
