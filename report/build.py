@@ -124,10 +124,10 @@ class Page:
             "fill": [{"properties": {"show": lit(False)}}], "outline": [{"properties": {"show": lit(False)}}],
             "accentBar": [{"properties": {"show": lit(False)}}, {"properties": {"show": lit(True), "color": colour(INK), "position": lit("Bottom"), "width": lit(3)}, "selector": on}]},
             container=frame(alt="Page tabs"))
-        self.add("headline", "shape", (28, 48, 1224, 66), objects=NOTHING, container=frame(headline, sub, headline, size=16), phone=(0, 0, 324, 120) if phone else None)
-        self.category = self.slicer("category", (926, 6, 176, 38), "Product.category", None, "Product category", sync="category", single=False, filters=[keep("groups", "Product.category", CATEGORIES)], phone=(0, 124, 324 if not year else 158, 44) if phone else None)
+        self.add("headline", "shape", (28, 48, 1224, 66), objects=NOTHING, container=frame(headline, sub, headline, size=16), phone=(0, 0, 324, 142) if phone else None)
+        self.category = self.slicer("category", (926, 6, 176, 38), "Product.category", None, "Product category", sync="category", single=False, filters=[keep("groups", "Product.category", CATEGORIES)], phone=(0, 146, 324 if not year else 158, 44) if phone else None)
         if year:
-            self.year = self.slicer("year", (1112, 6, 140, 38), "Date.year_name", ["2025"], "Year of 52 weeks", sync="year", filters=[keep("history", "Date.year_name", ["2023", "2024", "2025"])], phone=(166, 124, 158, 44) if phone else None)
+            self.year = self.slicer("year", (1112, 6, 140, 38), "Date.year_name", ["2025"], "Year of 52 weeks", sync="year", filters=[keep("history", "Date.year_name", ["2023", "2024", "2025"])], phone=(166, 146, 158, 44) if phone else None)
 
     def label(self, name, box, text, size=10, bold=True):
         self.add(name, "shape", box, objects=NOTHING, container=frame(text, alt=text, size=size, bold=bold))
@@ -176,18 +176,18 @@ def at_least(name, measure, value=0):
 def cards(p, names, y=122, phone=None):
     w = 1224 // len(names)
     for i, name in enumerate(names):
-        spot = (0, phone + i * 66, 324, 62) if phone else None
+        spot = (0, phone + i * 84, 324, 80) if phone else None
         p.add(f"card{i}", "shape", (28 + i * w, y, w - 16, 74), objects=NOTHING, container=frame(name, f"{name} note", name, size=20), phone=spot)
 
 
 def overview():
     p = Page("overview", "Overview")
     p.top("Headline 1", "Headline 1 note", phone=True)
-    cards(p, ["Card availability", "Card lost", "Card stock", "Card cover", "Card orders"], phone=174)
+    cards(p, ["Card availability", "Card lost", "Card stock", "Card cover", "Card orders"], phone=198)
     c = p.deneb("weeks", (28, 208, 720, 236), ["Date.week_start", "Availability of every week", "Availability target"], specs.availability(), "Share of demand that could be sold, week by week", "Orange is below the target of 97%",
-                "Weekly availability over three years against the target of 97 percent", phone=(0, 510, 324, 210))
+                "Weekly availability over three years against the target of 97 percent", phone=(0, 624, 324, 240))
     p.ignore(p.year, c)
-    p.deneb("causes", (776, 208, 476, 236), ["Date.month_start", "Cause.cause", "Cause.cause_id", "Lost sales"], specs.causes(), "Lost sales by month and reason", None, "Lost sales of each month, split by reason", phone=(0, 728, 324, 230), filters=[keep("known", "Cause.cause_id", [1, 2, 3], True)])
+    p.deneb("causes", (776, 208, 476, 236), ["Date.month_start", "Cause.cause", "Cause.cause_id", "Lost sales"], specs.causes(), "Lost sales by month and reason", None, "Lost sales of each month, split by reason", phone=(0, 872, 324, 260), filters=[keep("known", "Cause.cause_id", [1, 2, 3], True)])
     p.table("categories", (28, 456, 1224, 254), [("Product.category", "Category", 150), ("Sales", "Sales", 100), ("Availability", "Availability", 84), ("Availability line", "Month by month since 2023", 178), ("Lost sales", "Lost sales", 190), ("Lost to late suppliers in percent", "Of which by late suppliers", 150), ("Stock value", "Stock", 110),
                                                  ("Weeks of cover", "Weeks of cover", 100), ("Orders to place", "Orders due", 100)], None, None, "Sales, availability, lost sales, stock and orders for each product category", sort=("Lost sales", "Descending"), row=5, image=(24, 150), bars=["Lost sales"])
     return p
@@ -198,10 +198,10 @@ def orders():
     p.top("Headline 2", "Headline 2 note", year=False, phone=True)
     p.slicer("weekday", (1112, 6, 140, 38), "Proposal.order_day", None, "Weekday on which the supplier takes orders", single=False)
     p.deneb("queue", (28, 122, 532, 586), ["Product.item", "Product.supplier", "Place in the queue", "Days of stock left", "Days to delivery", "Days to the open order", "Order value", "Sales at risk", "Days without stock"], specs.queue(), "The most urgent items",
-            "Grey is how long the stock lasts, orange is the time without stock until an order of today arrives", "Timeline of the most urgent items with the days of stock left and the arrival of a new order", phone=(0, 180, 324, 420), filters=[at_least("due", "Orders to place")])
+            "Grey is how long the stock lasts, orange is the time without stock until an order of today arrives", "Timeline of the most urgent items with the days of stock left and the arrival of a new order", phone=(0, 200, 324, 660), filters=[at_least("due", "Orders to place")])
     p.table("orders", (580, 122, 672, 586), [("Place in the queue", "No.", 34), ("Product.item", "Item", 186), ("Product.supplier", "Supplier", 110), ("Proposal.order_day", "Order on", 76), ("Proposed units", "Units", 44), ("Order value", "Value", 56), ("Days without stock", "Days out", 42), ("Reason in short", "Why", 98)],
             "Every order that is due", "Hover over an item to see its stock. Right-click it and choose Drill through for the calculation", "All proposed orders with units, value and reason", sort=("Place in the queue", "Ascending"), row=3, text=9,
-            colours=[("Days without stock", "Colour of days without stock")], filters=[at_least("due", "Orders to place")], tip="itemtip", phone=(0, 610, 324, 480))
+            colours=[("Days without stock", "Colour of days without stock")], filters=[at_least("due", "Orders to place")], tip="itemtip", phone=(0, 868, 324, 480))
     return p
 
 

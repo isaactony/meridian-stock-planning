@@ -86,3 +86,9 @@ def test_lines_are_never_cut_off_by_a_fixed_axis(name):
     found = list(heights(getattr(specs, name)()))
     assert found
     assert not [x for x in found if x.get("clamp") or isinstance(x.get("domain"), list)]
+
+
+def test_every_order_has_room_for_its_name_on_a_phone():
+    """The timeline writes a name above each of 15 bars, below about 110 pixels of title and axis."""
+    height = next(v for k, v in FILES.items() if k.endswith("orders_queue/mobile.json"))["position"]["height"]
+    assert (height - 110) / 15 >= 34
