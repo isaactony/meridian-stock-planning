@@ -196,7 +196,7 @@ def orders():
     p.slicer("weekday", (1112, 6, 140, 38), "Proposal.order_day", None, "Weekday on which the supplier takes orders", single=False)
     p.deneb("queue", (28, 122, 532, 586), ["Product.item", "Product.supplier", "Place in the queue", "Days of stock left", "Days to delivery", "Days to the open order", "Order value", "Sales at risk", "Days without stock"], specs.queue(), "The most urgent items",
             "Grey is how long the stock lasts, orange is the time without stock until an order of today arrives", "Timeline of the most urgent items with the days of stock left and the arrival of a new order", phone=(0, 180, 324, 420), filters=[at_least("due", "Orders to place")])
-    p.table("orders", (580, 122, 672, 586), [("Place in the queue", "No.", 34), ("Product.item", "Item", 186), ("Product.supplier", "Supplier", 110), ("Proposal.order_day", "Order on", 76), ("Proposed units", "Units", 44), ("Order value", "Value", 56), ("Days without stock", "Days empty", 42), ("Reason in short", "Why", 98)],
+    p.table("orders", (580, 122, 672, 586), [("Place in the queue", "No.", 34), ("Product.item", "Item", 186), ("Product.supplier", "Supplier", 110), ("Proposal.order_day", "Order on", 76), ("Proposed units", "Units", 44), ("Order value", "Value", 56), ("Days without stock", "Days out", 42), ("Reason in short", "Why", 98)],
             "Every order that is due", "Hover over an item to see its stock. Right-click it and choose Drill through for the calculation", "All proposed orders with units, value and reason", sort=("Place in the queue", "Ascending"), row=3, text=9,
             colours=[("Days without stock", "Colour of days without stock")], filters=[at_least("due", "Orders to place")], tip="itemtip", phone=(0, 610, 324, 480))
     return p
@@ -256,8 +256,8 @@ def rule():
     p.deneb("frontier", (28, 208, 590, 500), ["Replay total.rule", "Replay total.setting", "Replay availability", "Replay stock", "Replay lost sales", "Is the picked setting"], specs.frontier(), "What each rule sells for the stock it holds",
             "Every dot is the whole year 2025 with another setting. Higher and further left is better", "Availability against average stock for six settings of each rule")
     p.deneb("weeks", (646, 208, 606, 250), ["Date.week_start", "Current: availability by week", "Proposed: availability by week"], specs.rules(), "Share of demand sold in each week of 2025", "At the setting Proposed. Counted against true demand, so lower than the estimate on the first page", "Weekly availability in 2025 under both rules")
-    p.table("groups", (646, 470, 606, 238), [("Product.category", "Category", 142), ("Current: availability", "Sold, current", 76), ("Proposed: availability", "Sold, proposed", 80), ("Less lost sales", "Extra sales", 90), ("Current: stock", "Stock, current", 98), ("Proposed: stock", "Stock, proposed", 100)],
-            "By category", None, "Availability, lost sales and stock of each category under both rules", sort=("Less lost sales", "Descending"), row=4)
+    p.table("groups", (646, 466, 606, 246), [("Product.category", "Category", 142), ("Current: availability", "Sold, current", 76), ("Proposed: availability", "Sold, proposed", 80), ("Less lost sales", "Extra sales", 90), ("Current: stock", "Stock, current", 98), ("Proposed: stock", "Stock, proposed", 100)],
+            "By category", "Sold is the share of units. Extra sales are in pounds, so dear items weigh more", "Availability, lost sales and stock of each category under both rules", sort=("Less lost sales", "Descending"), row=4)
     return p
 
 
