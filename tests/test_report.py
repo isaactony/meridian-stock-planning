@@ -3,6 +3,7 @@ import pytest
 
 from model.build import TABLES
 from model.measures import M
+from report import specs
 from report.build import files
 
 FILES = {k: v for k, v in files("model").items() if isinstance(v, dict)}
@@ -71,9 +72,17 @@ def test_the_category_slicer_offers_exactly_the_categories_of_the_products():
     assert CATEGORIES == sorted({r[0] for r in RANGE.values()})
 
 
-def test_lines_are_never_cut_off_by_a_fixed_axis():
+def heights(part):
+    """Every vertical scale in a chart."""
+    if isinstance(part, dict):
+        yield from ([part["y"].get("scale", {})] if isinstance(part.get("y"), dict) else [])
+    for p in part.values() if isinstance(part, dict) else part if isinstance(part, list) else []:
+        yield from heights(p)
+
+
+@pytest.mark.parametrize("name", ["availability", "rules", "forecast", "frontier"])
+def test_lines_are_never_cut_off_by_a_fixed_axis(name):
     """One category can fall far below the company as a whole."""
-    from report import specs
-    for name in ("availability", "rules", "forecast", "frontier"):
-        for scale in re.findall(r'"y": \{[^{}]*"scale": (\{.*?\})', json.dumps(getattr(specs, name)())):
-            assert "clamp" not in scale and '"domain": [' not in scale, name
+    found = list(heights(getattr(specs, name)()))
+    assert found
+    assert not [x for x in found if x.get("clamp") or isinstance(x.get("domain"), list)]
