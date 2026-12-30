@@ -1,6 +1,6 @@
 # Stock and replenishment in Microsoft Fabric and Power BI
 
-A planning report for a retailer with 15 shops, a web shop and one warehouse. Every Monday it tells the buyers what to order, which items will run out before a delivery can arrive, what empty shelves have cost, and how much money sits in stock that hardly sells. It also tests a better ordering rule against the one in use.
+A planning report for a retailer with 15 shops, a web shop and one warehouse. Every Monday it tells the buyers what to order, which items will run out before a new order can arrive, what empty shelves have cost, and how much money sits in stock that hardly sells. It also tests a better ordering rule against the one in use.
 
 The retailer, Meridian Retail Co, is fictional and all data is generated. The planning logic, the semantic model, the report and the deployment are written as code.
 

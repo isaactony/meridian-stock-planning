@@ -68,18 +68,18 @@ def causes():
 
 
 def queue():
-    """How long the stock lasts against how long an order takes. Day 0 is Monday 29 December 2025."""
+    """The days until an order of today arrives, with and without stock. Day 0 is Monday 29 December 2025."""
     x = {"axis": {"title": None, "orient": "top", "offset": 12, "values": [0, 14, 28, 42, 56, 70, 84, 98], "grid": True, "gridColor": GRID, "labelExpr": "timeFormat(datetime(2025, 11, 29 + datum.value), '%e %b')", "labelFlush": True}, "scale": {"nice": False, "domainMin": 0}}
     y = {"field": "item", "type": "nominal", "sort": {"field": "n", "op": "min"}, "title": None, "scale": {"paddingInner": 0.52, "paddingOuter": 0.3}, "axis": None}
-    tips = [tip("item", "Item"), tip("supplier", "Supplier"), tip("lasts", "Days of stock left"), tip("Days to delivery", "Days until a new order arrives"), tip("Days to the open order", "Days until the next open order"), tip("cost", "Order"), tip("risk", "Sales at risk")]
+    tips = [tip("item", "Item"), tip("supplier", "Supplier"), tip("Days without stock", "Days without stock"), tip("Days to delivery", "Days until a new order arrives"), tip("Days to the open order", "Days until the next open order"), tip("cost", "Order"), tip("risk", "Sales at risk")]
     return chart(transform=[{"filter": "datum['Order value'] > 0"}, {"window": [{"op": "row_number", "as": "n"}], "sort": [{"field": "Place in the queue"}]}, {"filter": "datum.n <= 15"}] + calc(
-        come="datum['Days to delivery']", lasts="isValid(datum['Days of stock left']) ? datum['Days of stock left'] : datum['Days to delivery']", cost=money("datum['Order value']"), risk=money("datum['Sales at risk']")) + calc(
-        zero="0", until="min(datum.lasts, datum.come)", note="datum.lasts < datum.come ? (datum.come - datum.lasts) + ' days, ' + datum.risk + ' at risk' : 'in time'"), layer=[
-        {"mark": {"type": "bar", "color": "#b4c0c9", "height": {"band": 1}}, "encoding": {"y": y, "x": q("zero", **x), "x2": {"field": "until"}, "tooltip": tips}},
-        {"transform": [{"filter": "datum.lasts < datum.come"}], "mark": {"type": "bar", "color": HOT, "height": {"band": 1}}, "encoding": {"y": y, "x": q("until", **x), "x2": {"field": "come"}, "tooltip": tips}},
+        come="datum['Days to delivery']", gaps="split(datum['Times without stock'] || '', ' ')", cost=money("datum['Order value']"), risk=money("datum['Sales at risk']")) + calc(
+        zero="0", note="datum['Days without stock'] > 0 ? datum['Days without stock'] + ' days, ' + datum.risk + ' at risk' : 'in time'"), layer=[
+        {"mark": {"type": "bar", "color": "#b4c0c9", "height": {"band": 1}}, "encoding": {"y": y, "x": q("zero", **x), "x2": {"field": "come"}, "tooltip": tips}},
+        {"transform": [{"filter": "datum['Days without stock'] > 0"}, {"flatten": ["gaps"], "as": ["gap"]}] + calc(a="toNumber(split(datum.gap, '-')[0])", b="toNumber(split(datum.gap, '-')[1])"), "mark": {"type": "bar", "color": HOT, "height": {"band": 1}}, "encoding": {"y": y, "x": q("a", **x), "x2": {"field": "b"}, "tooltip": tips}},
         {"mark": {"type": "point", "shape": "diamond", "filled": True, "size": 90, "color": INK, "opacity": 1}, "encoding": {"y": y, "x": q("come", **x), "tooltip": tips}},
         {"mark": {"type": "text", "align": "left", "dy": -16, "fontSize": 11.5, "limit": 330}, "encoding": {"y": y, "x": q("zero", **x), "text": {"field": "item"}}},
-        {"mark": {"type": "text", "align": "right", "dx": 6, "dy": -16, "fontSize": 11}, "encoding": {"y": y, "x": {"value": {"expr": "width"}}, "text": {"field": "note"}, "color": when("datum.lasts < datum.come", HOT, MUTED)}}])
+        {"mark": {"type": "text", "align": "right", "dx": 6, "dy": -16, "fontSize": 11}, "encoding": {"y": y, "x": {"value": {"expr": "width"}}, "text": {"field": "note"}, "color": when("datum['Days without stock'] > 0", HOT, MUTED)}}])
 
 
 def months():

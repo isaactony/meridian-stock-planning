@@ -63,6 +63,7 @@ def expected(folder):
         add(measure, category, g[column].sum(), measure)
     add("risk", category, p[p["to_order"] == 1].groupby("category")["at_risk"].sum(), "Sales at risk")
     add("run out first", category, p[p["days_empty"] > 0].groupby("category").size(), "Items that run out first")
+    add("days without stock", "'Product'[item]", p[p["days_empty"] > 0].set_index("item")["days_empty"], "Days without stock")
     add("order size", "'Product'[item]", p[p["propose"] > 0].set_index("item")["propose"], "Proposed units")
 
     h = read("health").merge(product[["item_id", "category"]], on="item_id").merge(read("band"))

@@ -77,6 +77,18 @@ def test_proposed_orders_can_be_placed(made):
     assert (p["reorder_point"] - p[["until_delivery", "safety", "shelf_stock"]].sum(axis=1)).abs().max() <= 2 or (p["until_delivery"] == 0).any()
 
 
+def test_a_delivery_on_its_way_ends_a_gap(made):
+    """Days without stock are the days on which nothing is there, not all the days from the first empty one to the new order."""
+    p = made[1]["proposal"]
+    parts = p["gaps"].str.split().map(lambda g: [tuple(map(int, x.split("-"))) for x in g])
+    assert (parts.map(lambda g: sum(b - a for a, b in g)) == p["days_empty"]).all()
+    assert all(b <= lead for g, lead in zip(parts, p["lead_days"]) for _, b in g)
+    first = (p["runs_out_on"] - pd.Timestamp("2025-12-29")).dt.days
+    whole = (p["lead_days"] - first).clip(lower=0).where(p["propose"] > 0, 0).fillna(0)
+    assert (p["days_empty"] <= whole).all() and ((p["days_empty"] > 0) == (whole > 0)).all()
+    assert (p.loc[p["days_empty"] == 0, "gaps"] == "").all()
+
+
 def test_open_orders_do_not_give_away_their_arrival(made):
     o = made[1]["orders"]
     assert o.loc[o["arrived"] == 0, ["arrived_on", "real_days"]].isna().all().all()

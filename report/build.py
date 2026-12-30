@@ -197,8 +197,8 @@ def orders():
     p = Page("orders", "Order now")
     p.top("Headline 2", "Headline 2 note", year=False, phone=True)
     p.slicer("weekday", (1112, 6, 140, 38), "Proposal.order_day", None, "Weekday on which the supplier takes orders", single=False)
-    p.deneb("queue", (28, 122, 532, 586), ["Product.item", "Product.supplier", "Place in the queue", "Days of stock left", "Days to delivery", "Days to the open order", "Order value", "Sales at risk", "Days without stock"], specs.queue(), "The most urgent items",
-            "Grey is how long the stock lasts, orange is the time without stock until an order of today arrives", "Timeline of the most urgent items with the days of stock left and the arrival of a new order", phone=(0, 200, 324, 660), filters=[at_least("due", "Orders to place")])
+    p.deneb("queue", (28, 122, 532, 586), ["Product.item", "Product.supplier", "Place in the queue", "Days of stock left", "Days to delivery", "Days to the open order", "Order value", "Sales at risk", "Days without stock", "Times without stock"], specs.queue(), "The most urgent items",
+            "Until an order of today arrives. Grey is time with stock, orange is time without", "Timeline of the most urgent items with the days of stock left and the arrival of a new order", phone=(0, 200, 324, 660), filters=[at_least("due", "Orders to place")])
     p.table("orders", (580, 122, 672, 586), [("Place in the queue", "No.", 34), ("Product.item", "Item", 186), ("Product.supplier", "Supplier", 110), ("Proposal.order_day", "Order on", 76), ("Proposed units", "Units", 44), ("Order value", "Value", 56), ("Days without stock", "Days out", 42), ("Reason in short", "Why", 98)],
             "Every order that is due", "Hover over an item to see its stock. Right-click it and choose Drill through for the calculation", "All proposed orders with units, value and reason", sort=("Place in the queue", "Ascending"), row=3, text=9,
             colours=[("Days without stock", "Colour of days without stock")], filters=[at_least("due", "Orders to place")], tip="itemtip", phone=(0, 868, 324, 480))

@@ -152,7 +152,10 @@ def proposals(h):
     ordered, _ = play(extra)
     out = short > 0.3 * leaves + 1e-9
     runs_out = np.where(out.any(1), out.argmax(1), 9999)
-    gap = np.where(order > 0, np.maximum(0, lead - runs_out), 0)
+    before = out & (np.arange(length) < lead[:, None]) & (order > 0)[:, None]         # days without stock until the new order arrives. An open order may end the gap for a while
+    gap = before.sum(1)
+    edge = np.diff(np.pad(before.astype("i1"), ((0, 0), (1, 1))), axis=1)
+    gaps = [" ".join(f"{a}-{b}" for a, b in zip(np.flatnonzero(e == 1), np.flatnonzero(e == -1))) for e in edge]
     risk = np.array([short[i, :min(lead[i], length)].sum() for i in range(n)])
     saved = np.array([short[i, min(lead[i], length - 1):].sum() for i in range(n)])             # from the first delivery on, this is what the order prevents
 
@@ -161,7 +164,7 @@ def proposals(h):
     promo = h.planner.promo[:, DAYS:DAYS + 56].any(1)
     recent = np.stack([h.planner.season[h.planner.sub, WEEKS - 1 - b] for b in range(8)]).mean(0)
     coming_season = np.array([h.planner.season[h.planner.sub[i], WEEKS:WEEKS + span[i]].mean() for i in range(n)])
-    reason = np.select([gap > 0, promo & (order > 0), coming_season > 1.12 * recent], ["Runs out before a delivery can arrive", "Promotion ahead", "Season is starting"], "Down to its reorder point")
+    reason = np.select([gap > 0, promo & (order > 0), coming_season > 1.12 * recent], ["Runs out before a new order can arrive", "Promotion ahead", "Season is starting"], "Down to its reorder point")
     today = Today(w)
     t_room, t_wish = today.buy(DAYS - 1, h.out, s)
     t_order = np.where((have <= t_room) & (t_wish > have), np.maximum(least, np.ceil((t_wish - have) / pack) * pack), 0).astype(int)
@@ -170,7 +173,7 @@ def proposals(h):
     t = pd.DataFrame({"item_id": np.arange(n), "supplier_id": supplier, "order_on": day(DAYS + weekday), "order_day": names[weekday], "warehouse": dc, "in_shops": shops + road, "on_order": s.on_order,
                       "next_delivery": pd.Series(day(DAYS + np.minimum(first, 5000))).where(first < 9999), "lead_days": lead, "weekly_forecast": k["rate"].round(1), "until_delivery": k["until"].round(0), "safety": k["safety"].round(0),
                       "shelf_stock": (r.shelf.sum(1) * 0.6).round(0), "reorder_point": k["point"].round(0), "propose": order, "propose_value": (order * cost).round(2), "arrives_on": day(DAYS + lead),
-                      "runs_out_on": pd.Series(day(DAYS + np.minimum(runs_out, 5000))).where(runs_out < 9999), "days_empty": gap, "at_risk": (risk * price).round(2), "prevents": np.where(order > 0, saved * price, 0).round(2),
+                      "runs_out_on": pd.Series(day(DAYS + np.minimum(runs_out, 5000))).where(runs_out < 9999), "days_empty": gap, "gaps": gaps, "at_risk": (risk * price).round(2), "prevents": np.where(order > 0, saved * price, 0).round(2),
                       "todays_order": t_order, "todays_value": (t_order * cost).round(2), "reason": np.where(order > 0, reason, "Nothing to order"), "to_order": (order > 0).astype(int)})
     order_rank = np.lexsort((-t["at_risk"], -t["days_empty"].clip(upper=1), -t["to_order"]))
     t.loc[order_rank, "urgency"] = np.arange(1, n + 1)

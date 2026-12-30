@@ -81,7 +81,8 @@ FIRST = "DATE ( 2025, 12, 29 )"
 for name, dax in {"Days of stock left": f"INT ( SELECTEDVALUE ( 'Proposal'[runs_out_on] ) - {FIRST} )", "Days to delivery": "SELECTEDVALUE ( 'Proposal'[lead_days] )", "Days without stock": "SELECTEDVALUE ( 'Proposal'[days_empty] )",
                   "Days to the open order": f"INT ( SELECTEDVALUE ( 'Proposal'[next_delivery] ) - {FIRST} )", "Place in the queue": "SELECTEDVALUE ( 'Proposal'[urgency] )"}.items():
     add("Orders", name, dax if dax.startswith("SELECTED") else f"IF ( NOT ISBLANK ( {dax[dax.index('SELECTED'):dax.index(' )') + 2]} ), {dax} )", INT)
-add("Orders", "Reason in short", "SWITCH ( SELECTEDVALUE ( 'Proposal'[reason] ), \"Runs out before a delivery can arrive\", \"Runs out first\", \"Promotion ahead\", \"Promotion ahead\", \"Season is starting\", \"Season starts\", \"Down to its reorder point\", \"Reorder point\" )")
+add("Orders", "Reason in short", "SWITCH ( SELECTEDVALUE ( 'Proposal'[reason] ), \"Runs out before a new order can arrive\", \"Runs out first\", \"Promotion ahead\", \"Promotion ahead\", \"Season is starting\", \"Season starts\", \"Down to its reorder point\", \"Reorder point\" )")
+add("Orders", "Times without stock", "SELECTEDVALUE ( 'Proposal'[gaps] )")
 add("Orders", "Colour of days without stock", 'IF ( [Days without stock] > 0, "#c2410c", "#1b2733" )')
 add("Orders", "Step units", """
 VAR stepNo = SELECTEDVALUE ( 'Step'[step_sort] )
@@ -203,7 +204,7 @@ card("Card lost", "VAR v = [Lost sales] RETURN " + gbp("v"), "VAR part = DIVIDE 
      f'RETURN "of sales lost, " & {pct("part")} & " of demand" & IF ( past > 0, ", " & FORMAT ( ABS ( [Lost sales] / past - 1 ), "0%" ) & IF ( [Lost sales] > past, " more", " less" ) & " than a year before" )')
 card("Card stock", "VAR v = [Stock value] RETURN " + gbp("v"), "VAR past = [Stock value a year before]\nRETURN \"of stock at cost on \" & FORMAT ( [Last day], \"d mmmm\" ) & IF ( past > 0, \", \" & FORMAT ( ABS ( [Stock value] / past - 1 ), \"0%\" ) & IF ( [Stock value] > past, \" more\", \" less\" ) & \" than a year before\" )")
 card("Card cover", 'FORMAT ( [Weeks of cover], "0.0" ) & " weeks"', "VAR past = [Weeks of cover a year before]\nRETURN \"of sales held in stock on average\" & IF ( past > 0, \", \" & FORMAT ( past, \"0.0\" ) & \" a year before\" )")
-card("Card orders", "VAR v = [Order value] RETURN " + gbp("v"), '"to order this week, on " & FORMAT ( [Orders to place], "#,0" ) & " lines. " & FORMAT ( [Items that run out first], "0" ) & " items run out before a delivery can arrive"')
+card("Card orders", "VAR v = [Order value] RETURN " + gbp("v"), '"to order this week, on " & FORMAT ( [Orders to place], "#,0" ) & " lines. " & FORMAT ( [Items that run out first], "0" ) & " items run out before a new order can arrive"')
 card("Card less lost", "VAR v = [Less lost sales] RETURN " + gbp("ABS ( v )"), f'IF ( [Less lost sales] >= 0, "more", "less" ) & " sales. " & {pct("[Proposed: availability]")} & " of demand sold, against " & {pct("[Current: availability]")}')
 card("Card less stock", "VAR v = [Less stock] RETURN " + gbp("ABS ( v )"), "VAR a = [Proposed: stock]\nVAR b = [Current: stock]\nRETURN IF ( [Less stock] >= 0, \"less\", \"more\" ) & \" stock on average. \" & " + gbp("a") + ' & " against " & ' + gbp("b"))
 card("Card profit", "VAR v = [Current: lost profit] - [Proposed: lost profit] + 0.22 * [Less stock] - 18 * ( [Proposed: order lines] - [Current: order lines] ) RETURN IF ( v < 0, \"-\", \"\" ) & " + gbp("ABS ( v )"),
@@ -225,7 +226,7 @@ VAR lateCount = [Items that run out first]
 RETURN
     IF (
         orderCount = 0, "Nothing has to be ordered for this selection.",
-        FORMAT ( orderCount, "#,0" ) & " order lines worth " & {gbp("orderTotal")} & " are due this week. " & IF ( lateCount = 0, "All of them can arrive in time.", FORMAT ( lateCount, "0" ) & IF ( lateCount = 1, " item runs", " items run" ) & " out before a delivery can arrive." )
+        FORMAT ( orderCount, "#,0" ) & " order lines worth " & {gbp("orderTotal")} & " are due this week. " & IF ( lateCount = 0, "All of them can arrive in time.", FORMAT ( lateCount, "0" ) & IF ( lateCount = 1, " item runs", " items run" ) & " out before a new order can arrive." )
     )""")
 add("Headlines", "Headline 2 note", f"""
 VAR riskTotal = [Sales at risk]
@@ -273,7 +274,7 @@ VAR cost = SUM ( 'Proposal'[propose_value] )
 RETURN
     SELECTEDVALUE ( 'Product'[item], "Pick one item" ) & ": "
         & IF (
-            units > 0, "order " & FORMAT ( units, "#,0" ) & " units for " & {gbp("cost")} & IF ( [Days without stock] > 0, ", but it will be out of stock for " & FORMAT ( [Days without stock], "0" ) & " days first.", "." ),
+            units > 0, "order " & FORMAT ( units, "#,0" ) & " units for " & {gbp("cost")} & IF ( [Days without stock] > 0, ", but there will be no stock on " & FORMAT ( [Days without stock], "0" ) & " of the " & FORMAT ( [Days to delivery], "0" ) & " days until it arrives.", "." ),
             IF ( SELECTEDVALUE ( 'Product'[sold_now] ) = 0, "no longer sold, clear what is left.", "nothing to order this week." )
         )""")
 add("Headlines", "Headline 8 note", """

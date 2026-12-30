@@ -17,7 +17,7 @@ TABLES = {  # model table: (delta table, {column: type})
     "Forecast": ("forecast", {"week_start": D, "item_id": I, "ahead": I, "forecast": N, "simple": N, "wanted": N, "error": N, "simple_error": N}),
     "Ahead": ("ahead", {"ahead": I, "ahead_name": S}),
     "Proposal": ("proposal", {"item_id": I, "supplier_id": I, "order_on": D, "order_day": S, "warehouse": I, "in_shops": I, "on_order": I, "next_delivery": D, "lead_days": I, "weekly_forecast": N, "until_delivery": N, "safety": N, "shelf_stock": N, "reorder_point": N, "propose": I,
-                              "propose_value": N, "arrives_on": D, "runs_out_on": D, "days_empty": I, "at_risk": N, "prevents": N, "todays_order": I, "todays_value": N, "reason": S, "to_order": I, "urgency": I}),
+                              "propose_value": N, "arrives_on": D, "runs_out_on": D, "days_empty": I, "gaps": S, "at_risk": N, "prevents": N, "todays_order": I, "todays_value": N, "reason": S, "to_order": I, "urgency": I}),
     "Outlook": ("outlook", {"week_start": D, "item_id": I, "expected": N, "low": N, "high": N, "stock_without": N, "stock_with": N}),
     "Position": ("position", {"item_id": I, "place_id": I, "on_shelf": I, "on_the_road": I, "should_have": I, "a_week": N, "too_much": I, "too_much_value": N, "state_id": I, "days_left": N, "shelf_value": N, "one": I}),
     "State": ("state", {"state_id": I, "state": S}),
