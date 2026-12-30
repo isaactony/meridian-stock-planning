@@ -63,7 +63,7 @@ def causes():
     names = ["Supplier was late", "Ordered too late or too little", "Shelf not refilled in time"]
     return chart(transform=calc(words=money("datum['Lost sales']")), mark={"type": "bar", "stroke": "#ffffff", "strokeWidth": 1}, encoding={
         "x": {**MONTHS, "scale": {"paddingInner": 0.25}}, "y": q("Lost sales", title=None, axis={"grid": True, "gridColor": GRID, "tickCount": 4, "labelExpr": "'£' + format(datum.value / 1000, ',.0f') + 'k'"}),
-        "color": {"field": "cause", "type": "nominal", "scale": {"domain": names, "range": [HOT, DARK, "#b4c0c9"]}, "legend": {**legend(names), "columns": 2, "labelFontSize": 11}}, "order": {"field": "cause_id", "type": "quantitative"},
+        "color": {"field": "cause", "type": "nominal", "scale": {"domain": names, "range": [HOT, DARK, "#b4c0c9"]}, "legend": {**legend(names), "columns": {"expr": "width < 350 ? 1 : 2"}, "labelFontSize": 11}}, "order": {"field": "cause_id", "type": "quantitative"},
         "tooltip": [tip("month_start", "Month", type="temporal", format="%b %Y"), tip("cause", "Reason"), tip("words", "Lost sales")]})
 
 
