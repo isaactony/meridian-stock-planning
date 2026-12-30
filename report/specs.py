@@ -210,7 +210,7 @@ def story(small=False):
     recent = [{"filter": "time(datum.week_start) >= time(datetime(2025, 5, 28))"}, {"calculate": "datum['Stock with the order'] - datum['Stock without an order']", "as": "more"}, {"joinaggregate": [{"op": "max", "field": "more", "as": "adds"}]}]
     if small:
         return {"data": {"name": "dataset"}, "transform": recent, **top}
-    low = {"width": 690, "height": 135, "title": {"text": "Sales a week, and the forecast with the range that 8 of 10 weeks fall in", "anchor": "start", "fontSize": 12, "fontWeight": 600, "color": INK, "offset": 8}, "layer": [
+    low = {"width": 690, "height": 135, "title": {"text": "Sales a week, and the forecast with the range that about 9 of 10 weeks fall in", "anchor": "start", "fontSize": 12, "fontWeight": 600, "color": INK, "offset": 8}, "layer": [
         {"transform": [{"filter": "isValid(datum['Expected sales'])"}], "mark": {"type": "area", "color": "#e1e7eb", "interpolate": "monotone"}, "encoding": {"x": x, "y": q("Low sales", **y), "y2": {"field": "High sales"}}},
         {"transform": [{"filter": "datum['Sold in the week'] > 0 || isValid(datum['Stock at the end of the week'])"}], "mark": {"type": "bar", "color": BAR, "width": 11, "xOffset": 7}, "encoding": {"x": x, "y": q("Sold in the week", **y), "tooltip": [tip("week_start", "Week of", type="temporal", format="%d %b %Y"), q("Sold in the week", title="Sold", format=",.0f")]}},
         {"transform": [{"filter": "isValid(datum['Expected sales'])"}], "mark": {"type": "line", "color": INK, "strokeWidth": 2, "interpolate": "monotone"}, "encoding": {"x": x, "y": q("Expected sales", **y)}}, today]}

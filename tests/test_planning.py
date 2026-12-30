@@ -132,3 +132,20 @@ def test_every_year_has_twelve_months_of_whole_weeks(made):
     assert (past.groupby("year_name")["month_sort"].nunique() == 12).all() and (past.groupby("year_name").size() == 364).all()
     assert (past.groupby("month_sort").size() % 7 == 0).all() and (d.groupby("week_start")["month_sort"].nunique() == 1).all()
     assert not made[1]["health"].merge(d, left_on="month_end", right_on="date").groupby("month_sort")["month_end"].nunique().gt(1).any()
+
+
+def test_about_nine_of_ten_weeks_fall_in_the_forecast_range(made):
+    """The range on the item page is made like this one. Here it is held against four weeks ahead in the last year."""
+    h, _ = made
+    w, n = h.world, len(h.world.items)
+    p = Planner(w.items, w.ranged, w.sells, w.promo)
+    wanted = (h.out["sold"].sum(1) + h.lost.sum(1)).reshape(n, WEEKS, 7).sum(2)
+    live, inside, total = w.sells.reshape(n, WEEKS, 7).all(2), 0, 0
+    for k in range(WEEKS - 4):
+        p.update(h.out["sold"][:, :, k * 7:k * 7 + 7], h.out["stock"][:, :16, k * 7:k * 7 + 7])
+        if k >= 104:
+            band = 1.28 * 1.25 * np.nan_to_num(p.miss) * 4 ** 0.22
+            ok, real, guess = live[:, k + 4], wanted[:, k + 4], h.made[k][:, 3]
+            inside += ((real >= np.floor(guess - band)) & (real <= np.ceil(guess + band)))[ok].sum()
+            total += ok.sum()
+    assert 0.82 < inside / total < 0.96

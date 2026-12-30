@@ -81,6 +81,7 @@ FIRST = "DATE ( 2025, 12, 29 )"
 for name, dax in {"Days of stock left": f"INT ( SELECTEDVALUE ( 'Proposal'[runs_out_on] ) - {FIRST} )", "Days to delivery": "SELECTEDVALUE ( 'Proposal'[lead_days] )", "Days without stock": "SELECTEDVALUE ( 'Proposal'[days_empty] )",
                   "Days to the open order": f"INT ( SELECTEDVALUE ( 'Proposal'[next_delivery] ) - {FIRST} )", "Place in the queue": "SELECTEDVALUE ( 'Proposal'[urgency] )"}.items():
     add("Orders", name, dax if dax.startswith("SELECTED") else f"IF ( NOT ISBLANK ( {dax[dax.index('SELECTED'):dax.index(' )') + 2]} ), {dax} )", INT)
+add("Orders", "Reason in short", "SWITCH ( SELECTEDVALUE ( 'Proposal'[reason] ), \"Runs out before a delivery can arrive\", \"Runs out first\", \"Promotion ahead\", \"Promotion ahead\", \"Season is starting\", \"Season starts\", \"Down to its reorder point\", \"Reorder point\" )")
 add("Orders", "Colour of days without stock", 'IF ( [Days without stock] > 0, "#c2410c", "#1b2733" )')
 add("Orders", "Step units", """
 VAR stepNo = SELECTEDVALUE ( 'Step'[step_sort] )
@@ -203,7 +204,7 @@ card("Card lost", "VAR v = [Lost sales] RETURN " + gbp("v"), "VAR part = DIVIDE 
 card("Card stock", "VAR v = [Stock value] RETURN " + gbp("v"), "VAR past = [Stock value a year before]\nRETURN \"of stock at cost on \" & FORMAT ( [Last day], \"d mmmm\" ) & IF ( past > 0, \", \" & FORMAT ( ABS ( [Stock value] / past - 1 ), \"0%\" ) & IF ( [Stock value] > past, \" more\", \" less\" ) & \" than a year before\" )")
 card("Card cover", 'FORMAT ( [Weeks of cover], "0.0" ) & " weeks"', "VAR past = [Weeks of cover a year before]\nRETURN \"of sales held in stock on average\" & IF ( past > 0, \", \" & FORMAT ( past, \"0.0\" ) & \" a year before\" )")
 card("Card orders", "VAR v = [Order value] RETURN " + gbp("v"), '"to order this week, on " & FORMAT ( [Orders to place], "#,0" ) & " lines. " & FORMAT ( [Items that run out first], "0" ) & " items run out before a delivery can arrive"')
-card("Card less lost", "VAR v = [Less lost sales] RETURN " + gbp("ABS ( v )"), f'IF ( [Less lost sales] >= 0, "less", "more" ) & " lost sales. " & {pct("[Proposed: availability]")} & " of demand sold, against " & {pct("[Current: availability]")}')
+card("Card less lost", "VAR v = [Less lost sales] RETURN " + gbp("ABS ( v )"), f'IF ( [Less lost sales] >= 0, "more", "less" ) & " sales. " & {pct("[Proposed: availability]")} & " of demand sold, against " & {pct("[Current: availability]")}')
 card("Card less stock", "VAR v = [Less stock] RETURN " + gbp("ABS ( v )"), "VAR a = [Proposed: stock]\nVAR b = [Current: stock]\nRETURN IF ( [Less stock] >= 0, \"less\", \"more\" ) & \" stock on average. \" & " + gbp("a") + ' & " against " & ' + gbp("b"))
 card("Card profit", "VAR v = [Current: lost profit] - [Proposed: lost profit] + 0.22 * [Less stock] - 18 * ( [Proposed: order lines] - [Current: order lines] ) RETURN IF ( v < 0, \"-\", \"\" ) & " + gbp("ABS ( v )"),
      '"better result for the year, from lost profit, the cost of holding stock (22%) and " & FORMAT ( ABS ( [Proposed: order lines] - [Current: order lines] ), "#,0" ) & IF ( [Proposed: order lines] < [Current: order lines], " fewer", " more" ) & " order lines"')
@@ -235,7 +236,7 @@ VAR worstThree = TOPN ( 3, groups, [@lost], DESC )
 VAR share = DIVIDE ( SUMX ( worstThree, [@lost] ), [Lost sales] )
 VAR lastName = MAXX ( TOPN ( 1, worstThree, [@lost], ASC ), 'Product'[subcategory] )
 VAR groupNames = CONCATENATEX ( FILTER ( worstThree, 'Product'[subcategory] <> lastName ), 'Product'[subcategory], ", ", [@lost], DESC ) & IF ( COUNTROWS ( worstThree ) > 1, " and " ) & lastName
-RETURN IF ( COUNTROWS ( groups ) <= 3, groupNames & " lost " & {pct("[Lost share]")} & " of demand in " & yearName & ".", "Three product groups lost the most in " & yearName & ": " & groupNames & ". Together that is " & {pct("share", 0)} & " of all lost sales." )""")
+RETURN IF ( COUNTROWS ( groups ) <= 3, groupNames & " lost " & {pct("[Lost share]")} & " of demand in " & yearName & ".", groupNames & " lost the most in " & yearName & ", together " & {pct("share", 0)} & " of all lost sales." )""")
 add("Headlines", "Headline 4", f"""
 VAR allStock = CALCULATE ( [Stock now], REMOVEFILTERS ( 'Band' ) )
 VAR slowStock = [Slow stock]
@@ -261,7 +262,7 @@ RETURN "The error is the sum of all misses per item and week, as a share of dema
 add("Headlines", "Headline 7", f"""
 VAR lostLess = [Less lost sales]
 VAR stockLess = [Less stock]
-RETURN "2025 again under the proposed rule: " & {gbp("ABS ( lostLess )")} & IF ( lostLess >= 0, " less", " more" ) & " lost sales, with " & {gbp("ABS ( stockLess )")} & IF ( stockLess >= 0, " less", " more" ) & " stock." """.rstrip())
+RETURN "2025 again under the proposed rule: " & {gbp("ABS ( lostLess )")} & IF ( lostLess >= 0, " more", " less" ) & " sales, with " & {gbp("ABS ( stockLess )")} & IF ( stockLess >= 0, " less", " more" ) & " stock." """.rstrip())
 add("Headlines", "Headline 7 note", f"""
 VAR needed = [Stock the current rule needs]
 VAR own = [Proposed: stock]
