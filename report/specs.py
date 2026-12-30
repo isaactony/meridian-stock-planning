@@ -46,7 +46,7 @@ def legend(words):
 
 
 def availability():
-    y = {**SHARE, "scale": {"domain": [0.86, 1], "clamp": True}}
+    y = {**SHARE, "scale": {"domain": {"unionWith": [0.86, 1]}, "zero": False, "nice": False, "padding": 12}}
     v = "datum['Availability of every week']"
     return chart(transform=[{"filter": f"isValid({v})"}, {"window": [{"op": "rank", "as": "place"}], "sort": [{"field": "Availability of every week"}]}] + calc(goal="datum['Availability target']") + calc(short=f"min({v}, datum.goal)"), layer=[
         {"mark": {"type": "area", "color": HOT, "opacity": 0.18, "interpolate": "monotone"}, "encoding": {"x": WEEK, "y": q("short", **y), "y2": {"field": "goal"}}},
@@ -54,7 +54,8 @@ def availability():
         {"transform": [{"aggregate": [{"op": "max", "field": "goal", "as": "goal"}]}], "mark": {"type": "rule", "color": INK, "strokeDash": [3, 3]}, "encoding": {"y": q("goal", **y)}},
         {"transform": [{"filter": "datum.place == 1"}] + calc(words=f"format({v}, '.0%') + ' in the week of ' + timeFormat(datum.week_start, '%e %b %Y')"), "layer": [
             {"mark": {"type": "point", "filled": True, "size": 60, "color": HOT, "opacity": 1}, "encoding": {"x": WEEK, "y": q("Availability of every week", **y)}},
-            {"mark": {"type": "text", "align": "right", "dx": -9, "dy": 3, "color": HOT, "fontWeight": 600}, "encoding": {"x": WEEK, "y": q("Availability of every week", **y), "text": {"field": "words"}}}]},
+            *({"transform": [{"filter": f"{side}(year(datum.week_start) < 2024)"}], "mark": {"type": "text", "align": align, "dx": dx, "dy": 3, "color": HOT, "fontWeight": 600},
+               "encoding": {"x": WEEK, "y": q("Availability of every week", **y), "text": {"field": "words"}}} for side, align, dx in (("", "left", 9), ("!", "right", -9)))]},
         {"mark": {"type": "point", "size": 120, "opacity": 0}, "encoding": {"x": WEEK, "y": q("Availability of every week", **y), "tooltip": [tip("week_start", "Week of", type="temporal", format="%d %b %Y"), q("Availability of every week", title="Availability", format=".1%")]}}])
 
 

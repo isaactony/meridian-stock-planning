@@ -69,3 +69,11 @@ def test_the_category_slicer_offers_exactly_the_categories_of_the_products():
     from report.build import CATEGORIES
     from sim.world import RANGE
     assert CATEGORIES == sorted({r[0] for r in RANGE.values()})
+
+
+def test_lines_are_never_cut_off_by_a_fixed_axis():
+    """One category can fall far below the company as a whole."""
+    from report import specs
+    for name in ("availability", "rules", "forecast", "frontier"):
+        for scale in re.findall(r'"y": \{[^{}]*"scale": (\{.*?\})', json.dumps(getattr(specs, name)())):
+            assert "clamp" not in scale and '"domain": [' not in scale, name
