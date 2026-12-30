@@ -29,6 +29,9 @@ def colour(v):
 NOTHING = {"fill": [{"properties": {"show": lit(False)}}], "outline": [{"properties": {"show": lit(False)}}]}         # a shape that only carries its title
 
 
+CATEGORIES = ["Electronics", "Health & Beauty", "Home & Kitchen", "Office Supplies", "Sports & Outdoors"]             # a Direct Lake slicer would offer an empty choice as well
+
+
 def field(ref):
     """'Place.region' is a column, 'Lost sales' is a measure."""
     if ref in M:
@@ -122,7 +125,7 @@ class Page:
             "accentBar": [{"properties": {"show": lit(False)}}, {"properties": {"show": lit(True), "color": colour(INK), "position": lit("Bottom"), "width": lit(3)}, "selector": on}]},
             container=frame(alt="Page tabs"))
         self.add("headline", "shape", (28, 48, 1224, 66), objects=NOTHING, container=frame(headline, sub, headline, size=16), phone=(0, 0, 324, 120) if phone else None)
-        self.category = self.slicer("category", (926, 6, 176, 38), "Product.category", None, "Product category", sync="category", single=False, phone=(0, 124, 324 if not year else 158, 44) if phone else None)
+        self.category = self.slicer("category", (926, 6, 176, 38), "Product.category", None, "Product category", sync="category", single=False, filters=[keep("groups", "Product.category", CATEGORIES)], phone=(0, 124, 324 if not year else 158, 44) if phone else None)
         if year:
             self.year = self.slicer("year", (1112, 6, 140, 38), "Date.year_name", ["2025"], "Year of 52 weeks", sync="year", filters=[keep("history", "Date.year_name", ["2023", "2024", "2025"])], phone=(166, 124, 158, 44) if phone else None)
 

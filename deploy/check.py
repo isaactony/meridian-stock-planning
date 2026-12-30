@@ -88,6 +88,7 @@ def expected(folder):
 def check(folder, model, workspace):
     import sempy.fabric as fabric
 
+    from model.build import LINKS
     from model.measures import M
     problems, done = [], 0
 
@@ -105,6 +106,10 @@ def check(folder, model, workspace):
         for (n, _), got in zip(jobs, pool.map(lambda j: ask(j[1]), jobs)):
             if isinstance(got, str):
                 problems.append(f"{n}: {got[:300]}")
+        links = [x for x in LINKS if x[2] != "Cause"]        # most shelf days lost nothing, so they have no cause
+        for (a, b, c, d), got in zip(links, pool.map(ask, [f"EVALUATE ROW ( \"v\", COUNTROWS ( EXCEPT ( DISTINCT ( '{a}'[{b}] ), DISTINCT ( '{c}'[{d}] ) ) ) + 0 )" for a, b, c, d in links])):
+            if isinstance(got, str) or got.iloc[0, 0] != 0:
+                problems.append(f"{a}[{b}] has values that {c}[{d}] does not know: {got if isinstance(got, str) else got.iloc[0, 0]}")
         queries = [f"EVALUATE SUMMARIZECOLUMNS ( {column}, {''.join(x + ', ' for x in filters)}\"v\", [{measure}] )" for _, column, _, measure, filters in wants]
         for (what, column, values, _, _), got in zip(wants, pool.map(ask, queries)):
             if isinstance(got, str):
@@ -118,5 +123,5 @@ def check(folder, model, workspace):
                 if abs(g - v) > max(1e-6 * abs(v), 0.02 if abs(v) > 50 else 1e-4):
                     problems.append(f"{what} by {column} {k}: {g} should be {v}")
     print("\n".join(problems[:30]))
-    print(len(M), "measures,", done, "figures checked,", len(problems), "problems")
+    print(len(M), "measures,", len(links), "links,", done, "figures checked,", len(problems), "problems")
     return problems

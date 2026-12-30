@@ -63,3 +63,9 @@ def test_phone_layouts_do_not_overlap():
 def test_columns_fit_their_table(name):
     v = VISUALS[name]
     assert sum(float(w["properties"]["value"]["expr"]["Literal"]["Value"].rstrip("D")) for w in v["visual"]["objects"]["columnWidth"]) <= v["position"]["width"]
+
+
+def test_the_category_slicer_offers_exactly_the_categories_of_the_products():
+    from report.build import CATEGORIES
+    from sim.world import RANGE
+    assert CATEGORIES == sorted({r[0] for r in RANGE.values()})
